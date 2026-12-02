@@ -1,0 +1,10 @@
+quadra_ultra_pkg.sv
+quadra_ultra_decode.sv
+quadra_ultra_frontend.sv
+quadra_ultra_rename.sv
+quadra_ultra_rob.sv
+quadra_ultra_iq.sv
+quadra_ultra_exu.sv
+quadra_ultra_lsq.sv
+quadra_ultra_prf.sv
+quadra_ultra_top.sv

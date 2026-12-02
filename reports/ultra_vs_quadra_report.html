@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QUADRA Ultra vs QUADRA vs Baseline: Benchmark Report</title>
+<style>
+  :root {
+    color-scheme: light;
+    --surface-0: #f6f6f4; --surface-1: #ffffff; --border: #e2e2de;
+    --text-primary: #1d1d1b; --text-secondary: #62625d; --grid: #ececea; --axis: #b5b5b0;
+    --s-ultra: #257de0; --s-quadra: #f47230; --s-base: #00b894;
+    --win: #257de0; --loss: #f47230;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --surface-0: #111111; --surface-1: #191919; --border: #2c2c2c;
+      --text-primary: #efefef; --text-secondary: #9c9c9c; --grid: #262626; --axis: #4a4a4a;
+      --s-ultra: #338ced; --s-quadra: #e76624; --s-base: #00a888;
+      --win: #338ced; --loss: #e76624;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--surface-0); color: var(--text-primary);
+         font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 40px 24px 80px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 6px; }
+  h2 { font-size: 20px; margin: 44px 0 10px; }
+  h3 { font-size: 16px; margin: 24px 0 6px; }
+  .sub { color: var(--text-secondary); margin: 0 0 28px; }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 20px 22px; margin: 16px 0; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 20px 0; }
+  .tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
+  .tile .k { font-size: 13px; color: var(--text-secondary); }
+  .tile .v { font-size: 30px; font-weight: 650; font-variant-numeric: tabular-nums; margin: 2px 0; }
+  .tile .n { font-size: 13px; color: var(--text-secondary); }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
+  th, td { padding: 7px 10px; border-bottom: 1px solid var(--border); text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-weight: 600; color: var(--text-secondary); font-size: 13px; }
+  tr.sep td { border-bottom: 2px solid var(--axis); }
+  tr.gm td { font-weight: 650; }
+  .loss { font-weight: 650; }
+  .tag { display: inline-block; font-size: 12px; padding: 1px 7px; border-radius: 9px; border: 1px solid var(--border); color: var(--text-secondary); margin-left: 6px; }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--text-secondary); margin: 0 0 8px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
+  .chart-title { font-weight: 600; margin: 0 0 2px; }
+  .chart-note { font-size: 13px; color: var(--text-secondary); margin: 0 0 12px; }
+  svg text { fill: var(--text-secondary); font-size: 12px; font-family: inherit; }
+  svg .lbl { fill: var(--text-primary); }
+  svg .val { fill: var(--text-primary); font-variant-numeric: tabular-nums; }
+  svg .hit { fill: transparent; cursor: default; }
+  #tip { position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
+         border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px;
+         box-shadow: 0 4px 16px rgba(0,0,0,.15); opacity: 0; transition: opacity .08s; max-width: 280px; z-index: 10; }
+  #tip b { display: block; margin-bottom: 2px; }
+  code { font-size: 13px; background: var(--grid); padding: 1px 5px; border-radius: 4px; }
+  .formula { font-size: 17px; text-align: center; padding: 12px; font-variant-numeric: tabular-nums; }
+  ul { padding-left: 20px; } li { margin: 4px 0; }
+  .muted { color: var(--text-secondary); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>QUADRA Ultra vs QUADRA vs Baseline</h1>
+<p class="sub">A cycle-count comparison of three RV32I+MUL cores on 16 workloads in three sets: a 4-wide out-of-order core (Ultra), a 4-wide static VLIW core (QUADRA) and a scalar 5-stage baseline (riscv-simple-sv). All results were verified, and the Set&nbsp;C selection was fixed before any run.</p>
+
+<div class="tiles">
+  <div class="tile"><div class="k">Set C: real programs, Ultra vs QUADRA</div><div class="v">1.15×</div><div class="n">geomean; 3 wins, 1 loss</div></div>
+  <div class="tile"><div class="k">Set B: compiled C loops, Ultra vs QUADRA</div><div class="v">1.18–1.59×</div><div class="n">4 of 4 wins</div></div>
+  <div class="tile"><div class="k">Set A: hand-unrolled kernels, Ultra vs QUADRA</div><div class="v">0.64–0.92×</div><div class="n">8 of 8 losses</div></div>
+  <div class="tile"><div class="k">Set C: Ultra vs scalar baseline</div><div class="v">2.84×</div><div class="n">geomean; 2.22–4.49×</div></div>
+</div>
+
+<div class="card">
+  <p style="margin:0"><b>Bottom line.</b> On realistic compiled code, Ultra is faster than QUADRA overall, but not on every program. QUADRA stays ahead on short, hand-scheduled, straight-line kernels, where its packer has already found all the parallelism and Ultra's fixed pipeline latency is not repaid. Ultra wins on loops and real programs, where it finds parallelism at run time that a static packer cannot see.</p>
+</div>
+
+<!-- ============ CHART 1 ============ -->
+<h2>Ultra speedup over QUADRA, all 16 workloads</h2>
+<div class="card">
+  <p class="chart-title">Speedup = QUADRA cycles ÷ Ultra cycles</p>
+  <p class="chart-note">Bars to the right of 1× are wins for Ultra; bars to the left are losses. Hover over a bar for raw cycle counts.</p>
+  <div class="legend"><span><i style="background:var(--win)"></i>Ultra faster</span><span><i style="background:var(--loss)"></i>QUADRA faster</span></div>
+  <div id="c1"></div>
+</div>
+
+<!-- ============ SET C ============ -->
+<h2>Set C: riscv-tests programs <span class="tag">pre-registered</span></h2>
+<p>These are four complete C programs from the standard <code>riscv-tests</code> benchmark suite (BSD-3, commit <code>fbf2e99</code>). Each runs its own <code>main()</code>, including its own built-in correctness check.</p>
+<div class="card">
+<table>
+  <thead><tr><th>Program</th><th>Instructions</th><th>Baseline cycles</th><th>QUADRA cycles</th><th>Ultra cycles</th><th>Ultra vs QUADRA</th><th>Ultra vs baseline</th><th>QUADRA vs baseline</th></tr></thead>
+  <tbody>
+    <tr><td>qsort (quicksort, 512 ints)</td><td>28,362</td><td>80,355</td><td>40,161</td><td><b>36,258</b></td><td><b>1.11×</b></td><td>2.22×</td><td>2.00×</td></tr>
+    <tr><td>rsort (radix sort, 512 ints)</td><td>50,856</td><td>154,934</td><td>48,521</td><td><b>34,501</b></td><td><b>1.41×</b></td><td>4.49×</td><td>3.19×</td></tr>
+    <tr><td>towers (Hanoi, 7 discs, linked lists)</td><td>9,635</td><td>20,499</td><td>9,957</td><td><b>8,362</b></td><td><b>1.19×</b></td><td>2.45×</td><td>2.06×</td></tr>
+    <tr class="sep"><td>multiply (software shift-add, 100 pairs)</td><td>22,043</td><td>56,415</td><td>19,923</td><td><b>21,047</b></td><td class="loss">0.95× (loss)</td><td>2.68×</td><td>2.83×</td></tr>
+    <tr class="gm"><td>Geometric mean</td><td></td><td></td><td></td><td></td><td>1.15×</td><td>2.84×</td><td>2.47×</td></tr>
+  </tbody>
+</table>
+<p class="muted" style="margin:10px 0 0">"Instructions" is the dynamic count Ultra retired, which matched the reference ISS one by one. All three cores execute the same instruction stream.</p>
+</div>
+
+<h3>Why Ultra loses multiply</h3>
+<p>The inner loop branches on every bit of the multiplier (<code>if ((x &amp; 1) == 1)</code>). That is a forward branch, which both cores' static rule predicts not-taken, so on this data it is mispredicted often. An Ultra mispredict is resolved later in a deeper pipeline, and rename waits for the branch to retire before resuming, so each one costs more cycles than QUADRA's short-pipeline flush. <span class="muted">This is the likely cause, inferred from the code shape; recovery cycles were not separately counted. A dynamic branch predictor would address it, but neither core has one.</span></p>
+
+<!-- ============ CHART 2: IPC ============ -->
+<h2>Why Ultra can be more than 4× faster than the baseline</h2>
+<div class="card">
+  <p style="margin-top:0">Ultra is 4 wide, which limits it to <b>4 instructions per cycle</b>. That would cap the speedup over the baseline at 4× only if the baseline finished <i>1</i> instruction every cycle. It doesn't: on these programs it averages 0.33–0.47 instructions per cycle, because of load-use stalls and taken-branch penalties in a simple 5-stage pipeline. The speedup is the ratio of the two rates:</p>
+  <div class="formula">speedup = IPC<sub>Ultra</sub> ÷ IPC<sub>baseline</sub> &nbsp;→&nbsp; rsort: 1.47 ÷ 0.33 = <b>4.49×</b></div>
+  <p class="chart-title">Instructions per cycle (IPC), Set C</p>
+  <p class="chart-note">Higher is better. The dashed line at 1.0 is what an ideal scalar core would reach.</p>
+  <div class="legend"><span><i style="background:var(--s-base)"></i>Baseline (scalar)</span><span><i style="background:var(--s-quadra)"></i>QUADRA (static 4-wide)</span><span><i style="background:var(--s-ultra)"></i>Ultra (OoO 4-wide)</span></div>
+  <div id="c2"></div>
+  <p class="muted" style="margin:8px 0 0">The baseline's stall causes are inferred from the code shape (back-to-back load→use, frequent branches); the baseline core was not instrumented. Neither 4-wide core gets close to 4 IPC on real programs.</p>
+</div>
+
+<!-- ============ SETS A & B ============ -->
+<h2>Set A: QUADRA's own hand-unrolled kernels</h2>
+<p>These are short, straight-line kernels already scheduled for a 4-wide static machine. Ultra sustains 4/cycle in steady state, but it loses on fixed latency: about 4 cycles of pipeline fill, about 3 cycles to drain the store buffer before DONE is visible, and one load bubble. On 13–30-cycle programs those fixed costs dominate.</p>
+<div class="card">
+<table>
+  <thead><tr><th>Kernel</th><th>Baseline</th><th>QUADRA</th><th>Ultra</th><th>Ultra vs QUADRA</th><th>Ultra vs baseline</th></tr></thead>
+  <tbody id="tA"></tbody>
+</table>
+</div>
+
+<h2>Set B: the same computations as plain C loops</h2>
+<p>These are compiled by gcc -O1 with no hand unrolling. QUADRA's packer can only pack within a basic block, and here a loop body is a basic block. Ultra overlaps loop iterations at run time through renaming and its issue queue.</p>
+<div class="card">
+<table>
+  <thead><tr><th>Kernel</th><th>Baseline</th><th>QUADRA</th><th>Ultra</th><th>Ultra vs QUADRA</th><th>Ultra vs baseline</th></tr></thead>
+  <tbody id="tB"></tbody>
+</table>
+</div>
+
+<!-- ============ METHOD ============ -->
+<h2>Method and fairness</h2>
+<div class="card">
+<ul>
+  <li><b>Cycles:</b> clock edges from reset release until the program writes DONE to memory. The definition is the same on all three cores.</li>
+  <li><b>Correctness, on every run:</b>
+    <ul>
+      <li>Ultra's retired instructions are checked one by one against a reference instruction-set simulator.</li>
+      <li>Final register and memory state is compared across all three cores and is identical, except the return address <code>ra</code>, which depends on code layout.</li>
+      <li>Set C programs also pass their own built-in verify step (<code>main()</code> returns 0).</li>
+    </ul>
+  </li>
+  <li><b>Set C was pre-registered</b> before the first run. The rule was every scalar, single-core, integer program in <code>riscv-tests/benchmarks</code> not already used. Excluded:
+    <ul>
+      <li>FP: mm, spmv</li>
+      <li>vector: vec-*</li>
+      <li>multi-core: mt-*</li>
+      <li>privileged: pmp</li>
+      <li>needs libc/DIV: dhrystone, memcpy</li>
+      <li>already used: median, vvadd</li>
+    </ul>
+    That rule yields exactly qsort, rsort, towers and multiply, and all four are reported.</li>
+  <li><b>Compiler:</b> gcc 13.2.0 <code>-O1 -march=rv32im</code>. No instruction is hand-edited. A small linker step only places global data and resolves calls and relocations.</li>
+  <li><b>Input sizes:</b> the suite's own datasets. The sorts use the first 512 of 2048 elements; this cap was fixed in advance because of the reference simulator's 200k-instruction limit.</li>
+  <li><b>Same memory bandwidth:</b> Ultra v1.3 has 4 memory ports, like QUADRA's 4 lanes.</li>
+</ul>
+<p class="muted" style="margin:8px 0 0">To reproduce, see <code>verif/scripts/run_xcore.sh</code> (Set A), <code>run_xcore_loop.sh</code> (Set B) and <code>run_xcore_rvtests.sh</code> (Set C). The plan file is <code>verif/xbench/RVTESTS_PLAN.md</code>.</p>
+</div>
+
+</main>
+<div id="tip" role="tooltip"></div>
+
+<script>
+const A = [["vector_add",72,21,28],["dot_product",48,16,19],["fir4",81,22,24],["matmul2x2",75,20,22],
+           ["memcpy",44,14,22],["independent_alu",40,13,17],["sequential_sum",65,19,24],["median",233,120,131]];
+const B = [["vvadd",576,241,152],["dot",580,210,152],["fir",2436,900,697],["matmul",4377,1679,1419]];
+const C = [["qsort",80355,40161,36258,28362],["rsort",154934,48521,34501,50856],
+           ["towers",20499,9957,8362,9635],["multiply",56415,19923,21047,22043]];
+const fmt = n => n.toLocaleString("en-US");
+const NS = "http://www.w3.org/2000/svg";
+const el = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+const tip = document.getElementById("tip");
+function hover(node, html) {
+  node.addEventListener("mousemove", ev => { tip.innerHTML = html; tip.style.opacity = 1;
+    const x = Math.min(ev.clientX + 14, innerWidth - tip.offsetWidth - 8); tip.style.left = x + "px"; tip.style.top = (ev.clientY + 14) + "px"; });
+  node.addEventListener("mouseleave", () => tip.style.opacity = 0);
+}
+// rounded-end bar: square at the anchored side, 4px radius at the data end
+function barPath(x0, x1, y, h, r = 4) {
+  const right = x1 >= x0, len = Math.abs(x1 - x0); r = Math.min(r, len, h / 2);
+  if (right) return `M${x0},${y}H${x1 - r}Q${x1},${y} ${x1},${y + r}V${y + h - r}Q${x1},${y + h} ${x1 - r},${y + h}H${x0}Z`;
+  return `M${x0},${y}H${x1 + r}Q${x1},${y} ${x1},${y + r}V${y + h - r}Q${x1},${y + h} ${x1 + r},${y + h}H${x0}Z`;
+}
+function vbarPath(x, w, y0, y1, r = 4) {
+  r = Math.min(r, w / 2, y0 - y1);
+  return `M${x},${y0}V${y1 + r}Q${x},${y1} ${x + r},${y1}H${x + w - r}Q${x + w},${y1} ${x + w},${y1 + r}V${y0}Z`;
+}
+
+// tables for A and B
+function fillTable(id, rows) {
+  const tb = document.getElementById(id);
+  rows.forEach(([n, b, q, u]) => {
+    const s = q / u, tr = document.createElement("tr");
+    tr.innerHTML = `<td>${n}</td><td>${fmt(b)}</td><td>${fmt(q)}</td><td>${fmt(u)}</td>` +
+      `<td${s < 1 ? ' class="loss"' : ""}>${s.toFixed(2)}×${s < 1 ? " (loss)" : ""}</td><td>${(b / u).toFixed(2)}×</td>`;
+    tb.appendChild(tr);
+  });
+}
+fillTable("tA", A); fillTable("tB", B);
+
+// chart 1: diverging speedup bars around 1x
+(function () {
+  const groups = [["Set A: hand-unrolled kernels", A], ["Set B: compiled C loops", B], ["Set C: riscv-tests programs", C]];
+  const W = 900, L = 150, R = 60, rowH = 24, barH = 14, gh = 30;
+  const n = A.length + B.length + C.length, H = 30 + n * rowH + groups.length * gh;
+  const lo = 0.5, hi = 1.7, x = v => L + (v - lo) / (hi - lo) * (W - L - R);
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img",
+    "aria-label": "Ultra speedup over QUADRA for 16 workloads; see tables for values" }, document.getElementById("c1"));
+  for (const t of [0.6, 0.8, 1.0, 1.2, 1.4, 1.6]) {
+    el("line", { x1: x(t), x2: x(t), y1: 18, y2: H, stroke: t === 1 ? "var(--axis)" : "var(--grid)", "stroke-width": t === 1 ? 1.5 : 1 }, svg);
+    el("text", { x: x(t), y: 12, "text-anchor": "middle" }, svg).textContent = t.toFixed(1) + "×";
+  }
+  let y = 26;
+  for (const [title, rows] of groups) {
+    const t = el("text", { x: 0, y: y + 18, class: "lbl", "font-weight": 600 }, svg); t.textContent = title; y += gh;
+    for (const [name, b, q, u] of rows) {
+      const s = q / u, cy = y + (rowH - barH) / 2;
+      el("text", { x: L - 10, y: y + rowH / 2 + 4, "text-anchor": "end", class: "lbl" }, svg).textContent = name;
+      el("path", { d: barPath(x(1), x(s), cy, barH), fill: s >= 1 ? "var(--win)" : "var(--loss)" }, svg);
+      const v = el("text", { x: s >= 1 ? x(s) + 6 : x(s) - 6, y: y + rowH / 2 + 4, "text-anchor": s >= 1 ? "start" : "end", class: "val" }, svg);
+      v.textContent = s.toFixed(2) + "×";
+      const hit = el("rect", { x: 0, y, width: W, height: rowH, class: "hit" }, svg);
+      hover(hit, `<b>${name}</b>Ultra ${s >= 1 ? "faster" : "slower"}: ${s.toFixed(2)}×<br>QUADRA ${fmt(q)} cycles<br>Ultra ${fmt(u)} cycles<br>Baseline ${fmt(b)} cycles`);
+      y += rowH;
+    }
+  }
+})();
+
+// chart 2: grouped IPC bars, Set C
+(function () {
+  const W = 900, H = 300, L = 44, R = 10, T = 16, Bm = 34, max = 1.6;
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img",
+    "aria-label": "Instructions per cycle for baseline, QUADRA and Ultra on four programs; values in the Set C table" }, document.getElementById("c2"));
+  const y = v => T + (1 - v / max) * (H - T - Bm);
+  for (const t of [0, 0.4, 0.8, 1.2, 1.6]) {
+    el("line", { x1: L, x2: W - R, y1: y(t), y2: y(t), stroke: t === 0 ? "var(--axis)" : "var(--grid)" }, svg);
+    el("text", { x: L - 8, y: y(t) + 4, "text-anchor": "end" }, svg).textContent = t.toFixed(1);
+  }
+  el("line", { x1: L, x2: W - R, y1: y(1), y2: y(1), stroke: "var(--text-secondary)", "stroke-dasharray": "4 4" }, svg);
+  const series = [["Baseline", "var(--s-base)", 1], ["QUADRA", "var(--s-quadra)", 2], ["Ultra", "var(--s-ultra)", 3]];
+  const gw = (W - L - R) / C.length, bw = 46, gap = 2;
+  C.forEach(([name, ...r], i) => {
+    const inst = r[3], gx = L + i * gw + (gw - (3 * bw + 2 * gap)) / 2;
+    el("text", { x: L + i * gw + gw / 2, y: H - 10, "text-anchor": "middle", class: "lbl" }, svg).textContent = name;
+    series.forEach(([sn, col, k], j) => {
+      const cyc = r[k - 1], ipc = inst / cyc, bx = gx + j * (bw + gap);
+      el("path", { d: vbarPath(bx, bw, y(0), y(ipc)), fill: col }, svg);
+      el("text", { x: bx + bw / 2, y: y(ipc) - 5, "text-anchor": "middle", class: "val" }, svg).textContent = ipc.toFixed(2);
+      const hit = el("rect", { x: bx - 1, y: T, width: bw + 2, height: H - T - Bm, class: "hit" }, svg);
+      hover(hit, `<b>${name}: ${sn}</b>IPC ${ipc.toFixed(2)} (CPI ${(cyc / inst).toFixed(2)})<br>${fmt(inst)} instructions in ${fmt(cyc)} cycles`);
+    });
+  });
+})();
+</script>
+</body>
+</html>

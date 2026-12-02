@@ -1,0 +1,5 @@
+sim_build/
+__pycache__/
+*.vcd
+results.xml
+.pytest_cache/
